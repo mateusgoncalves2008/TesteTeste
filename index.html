@@ -563,11 +563,19 @@
                     document.webkitPointerLockElement === document.body;
 
                 if (isPointerLocked) {
-                    characterX += e.movementX;
-                    characterY += e.movementY;
+                    // O cursor virtual e o boneco compartilham a mesma coordenada.
+                    // Limita a posição proposta antes de atualizar qualquer um dos dois;
+                    // deltas que empurrariam além da barreira são descartados.
+                    const proposedX = characterX + e.movementX;
+                    const proposedY = characterY + e.movementY;
+
+                    characterX = proposedX;
+                    characterY = proposedY;
+                    limitCharacterPosition();
                 } else {
                     characterX = e.clientX;
                     characterY = e.clientY;
+                    limitCharacterPosition();
                 }
 
                 renderCharacterPosition();
