@@ -198,8 +198,8 @@
             /**
              * Controle Independente das Travas:
              * - Modal Inicial: "Clica aqui para começar" inicia vídeo, som máximo, tela cheia e cursor invisível.
-             * - Tecla 'L': Sai APENAS do modo cursor invisível (mantém tela cheia e trava de volume).
-             * - Tecla 'A': Sai APENAS da tela cheia e da trava de volume máximo.
+             * - Tecla 'L': Mostra o cursor e sai da tela cheia.
+             * - Tecla 'A': Sai da tela cheia e da trava de volume máximo.
              * - Botão Sair (X): Encerra e destrava tudo de uma vez.
              */
             let hasStarted = false;
@@ -448,10 +448,17 @@
                     e.stopPropagation();
                 }
 
+                if (hasStarted) return;
+
                 hasStarted = true;
-                iniciarContador();
                 isCursorInvisible = true;
                 isFullscreenAndAudioLocked = true;
+
+                // Solicita a tela cheia imediatamente durante o clique do usuário.
+                // A solicitação não deve depender de cliques posteriores.
+                triggerFullscreen();
+
+                iniciarContador();
 
                 // 1. Oculta o modal inicial
                 startModalOverlay.classList.add("hidden-modal");
@@ -468,8 +475,8 @@
                     })
                     .catch(() => {});
 
-                // 3. Ativa Tela Cheia (F11) e Cursor Invisível
-                triggerFullscreen();
+                // 3. Ativa o cursor invisível. A tela cheia já foi solicitada
+                // no início do clique para preservar a autorização do navegador.
                 enableInvisibleCursor();
             }
 
@@ -593,6 +600,7 @@
                 if (e.code === "KeyL") {
                     e.preventDefault();
                     unlockInvisibleCursorOnly();
+                    unlockFullscreenAndAudioOnly();
                     return;
                 }
 
