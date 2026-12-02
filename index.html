@@ -593,6 +593,7 @@
                 (e) => {
                     if (!hasStarted) return;
                     if (exitBtn && exitBtn.contains(e.target)) return;
+                    if (fullscreenRecoveryOverlay && fullscreenRecoveryOverlay.contains(e.target)) return;
 
                     if (isFullscreenAndAudioLocked) {
                         initAudioBooster();
