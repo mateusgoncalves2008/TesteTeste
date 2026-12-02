@@ -181,26 +181,41 @@
                 true,
             );
 
-            // Bloqueia os botões do mouse conforme o estado da experiência
+            // Bloqueia cliques na faixa superior de 40px da página.
+            // A regra vale antes e depois do início da experiência.
+            // Não interfere nos controles nativos do navegador, que ficam fora da página.
             [
                 "mousedown",
                 "mouseup",
                 "pointerdown",
                 "pointerup",
                 "click",
+                "dblclick",
                 "auxclick",
             ].forEach((eventName) => {
                 document.addEventListener(
                     eventName,
                     (e) => {
-                        // O botão direito nunca poderá executar ações
+                        const isTopSafetyZone =
+                            typeof e.clientY === "number" &&
+                            e.clientY >= 0 &&
+                            e.clientY <= 40;
+
+                        if (isTopSafetyZone) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            e.stopImmediatePropagation();
+                            return;
+                        }
+
+                        // O botão direito nunca poderá executar ações.
                         if (e.button === 2) {
                             e.preventDefault();
                             e.stopImmediatePropagation();
                             return;
                         }
 
-                        // Depois de começar, bloqueia os cliques.
+                        // Depois de começar, bloqueia os cliques nos demais pontos da página.
                         if (hasStarted) {
                             e.preventDefault();
                             e.stopPropagation();
