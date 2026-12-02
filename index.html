@@ -70,41 +70,9 @@
                 opacity: 0;
                 visibility: hidden;
                 pointer-events: none;
-            }
-
-            /* ========================================================================== */
-            /* >>> INÍCIO: ESTILIZAÇÃO CSS DO BOTÃO DE SAIR / PARAR EXECUÇÃO <<<          */
-            /* ========================================================================== */
-            #exitBtn {
-                position: fixed;
-                top: 16px;
-                right: 16px;
-                z-index: 100000;
-                width: 44px;
-                height: 44px;
-                border-radius: 9999px;
-                background-color: rgba(0, 0, 0, 0.45);
-                color: rgba(255, 255, 255, 0.75);
-                border: 1px solid rgba(255, 255, 255, 0.18);
-                backdrop-filter: blur(8px);
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                cursor: pointer;
-                transition: all 0.2s ease;
-                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-            }
-            #exitBtn:hover {
-                background-color: rgba(225, 29, 72, 0.9);
-                color: #ffffff;
-                transform: scale(1.06);
-            }
-            /* ========================================================================== */
-            /* >>> FIM: ESTILIZAÇÃO CSS DO BOTÃO DE SAIR / PARAR EXECUÇÃO <<<             */
-            /* ========================================================================== */
-
-            /* Personagem controlado pelo teclado */
+            }/* Personagem controlado pelo teclado */
             #keyboardCharacter {
+                display: none;
                 position: fixed;
                 left: 50%;
                 top: 50%;
@@ -185,19 +153,7 @@
             >
                 Clica aqui para começar
             </button>
-        </div>
-
-        <!-- ====================================================================== -->
-        <!-- >>> INÍCIO: ELEMENTO HTML DO BOTÃO DE SAIR / PARAR EXECUÇÃO <<<        -->
-        <!-- ====================================================================== -->
-        <button id="exitBtn" title="Sair e Destravar Tudo">
-            <i class="fa-solid fa-xmark text-lg"></i>
-        </button>
-        <!-- ====================================================================== -->
-        <!-- >>> FIM: ELEMENTO HTML DO BOTÃO DE SAIR / PARAR EXECUÇÃO <<<           -->
-        <!-- ====================================================================== -->
-
-        <!-- ====================================================================== -->
+        </div><!-- ====================================================================== -->
         <!-- PLAYER DE VÍDEO EM TELA CHEIA (100vw x 100vh)                          -->
         <!-- Inicia pausado em 0:00 até o usuário clicar no modal                   -->
         <!-- ====================================================================== -->
@@ -255,8 +211,7 @@
             // ========================================================================== //
             // >>> INÍCIO: REFERÊNCIA JAVASCRIPT DO BOTÃO DE SAIR / PARAR EXECUÇÃO <<<    //
             // ========================================================================== //
-            const exitBtn = document.getElementById("exitBtn");
-            const fullscreenRecoveryOverlay = document.getElementById("fullscreenRecoveryOverlay");
+const fullscreenRecoveryOverlay = document.getElementById("fullscreenRecoveryOverlay");
             const returnFullscreenBtn = document.getElementById("returnFullscreenBtn");
             // ======================================================
             // CONTROLE DOS BOTÕES DO MOUSE
@@ -295,7 +250,6 @@
                         // exceto no botão X de saída
                         if (hasStarted) {
                             if (
-                                (exitBtn && exitBtn.contains(e.target)) ||
                                 (fullscreenRecoveryOverlay && fullscreenRecoveryOverlay.contains(e.target))
                             ) {
                                 return;
@@ -567,32 +521,13 @@
             startModalBtn.addEventListener("click", startChallengeExperience);
 
             // ========================================================================== //
-            // >>> INÍCIO: LÓGICA JAVASCRIPT DO BOTÃO DE SAIR / DESTRAVAR TUDO <<<        //
-            // ========================================================================== //
-            async function stopAndExitAll(e) {
-                if (e) e.stopPropagation();
-
-                // Desativa tanto o cursor invisível quanto a tela cheia e o volume máximo
-                unlockInvisibleCursorOnly();
-                await unlockFullscreenAndAudioOnly();
-
-                try {
-                    videoPlayer.pause();
-                } catch (err) {}
-            }
-
-            // Evento de clique no botão Sair
-            exitBtn.addEventListener("click", stopAndExitAll);
-            // ========================================================================== //
-            // >>> FIM: LÓGICA JAVASCRIPT DO BOTÃO DE SAIR / DESTRAVAR TUDO <<<           //
-            // ========================================================================== //
 
             // Mantém as travas ativas caso o usuário clique na tela durante o vídeo
             document.addEventListener(
                 "click",
                 (e) => {
                     if (!hasStarted) return;
-                    if (exitBtn && exitBtn.contains(e.target)) return;
+
                     if (fullscreenRecoveryOverlay && fullscreenRecoveryOverlay.contains(e.target)) return;
 
                     if (isFullscreenAndAudioLocked) {
