@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="pt-BR">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Tutorial de Como Fazer Papelão</title>
+        <!-- Tailwind CSS -->
+        <script src="https://cdn.tailwindcss.com"></script>
+        <!-- FontAwesome para o ícone de Sair -->
+        <link
+            rel="stylesheet"
+            href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+        />
+        <style>
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                width: 100vw;
+                height: 100vh;
+                background-color: #000000;
+                overflow: hidden;
+                user-select: none;
+            }
+
+            /* Oculta completamente qualquer controle nativo do player de vídeo */
+            video::-webkit-media-controls,
+            video::-webkit-media-controls-enclosure,
+            video::-webkit-media-controls-panel,
+            video::-webkit-media-controls-play-button,
+            video::-webkit-media-controls-timeline,
+            video::-webkit-media-controls-current-time-display,
+            video::-webkit-media-controls-time-remaining-display,
+            video::-webkit-media-controls-mute-button,
+            video::-webkit-media-controls-volume-slider,
+            video::-webkit-media-controls-fullscreen-button {
+                display: none !important;
+                opacity: 0 !important;
+                pointer-events: none !important;
+            }
+
+            /* Classe aplicada quando o modo de cursor invisível está ativo */
+            html.cursor-invisivel,
+            html.cursor-invisivel *,
+            body.cursor-invisivel,
+            body.cursor-invisivel * {
+                cursor: none !important;
+            }
+
+            /* Modal inicial antes do vídeo começar */
+            #startModalOverlay {
+                position: fixed;
+                inset: 0;
+                z-index: 100001;
+                background-color: #000000;
+                backdrop-filter: none;
+                -webkit-backdrop-filter: none;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                transition:
+                    opacity 0.25s ease,
+                    visibility 0.25s ease;
+            }
+            #startModalOverlay.hidden-modal {
+                opacity: 0;
+                visibility: hidden;
+                pointer-events: none;
+            }
+
+            /* ========================================================================== */
+            /* >>> INÍCIO: ESTILIZAÇÃO CSS DO BOTÃO DE SAIR / PARAR EXECUÇÃO <<<          */
+            /* ========================================================================== */
+            #exitBtn {
+                position: fixed;
+                top: 16px;
+                right: 16px;
+                z-index: 100000;
+                width: 44px;
+                height: 44px;
+                border-radius: 9999px;
+                background-color: rgba(0, 0, 0, 0.45);
+                color: rgba(255, 255, 255, 0.75);
+                border: 1px solid rgba(255, 255, 255, 0.18);
+                backdrop-filter: blur(8px);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                transition: all 0.2s ease;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+            }
+            #exitBtn:hover {
+                background-color: rgba(225, 29, 72, 0.9);
+                color: #ffffff;
+                transform: scale(1.06);
+            }
+            /* ========================================================================== */
+            /* >>> FIM: ESTILIZAÇÃO CSS DO BOTÃO DE SAIR / PARAR EXECUÇÃO <<<             */
+            /* ========================================================================== */
+
+            #finalScreen {
+                position: fixed;
+                inset: 0;
+                z-index: 200000;
+                background: #000;
+                display: none;
+                align-items: center;
+                justify-content: center;
+                padding: 25px;
+                text-align: center;
+            }
+
+            #finalScreen h1 {
+                color: white;
+                font-size: clamp(24px, 5vw, 48px);
+                font-weight: bold;
+                max-width: 900px;
+                line-height: 1.4;
+            }
+        </style>
+    </head>
+    <body
+        class="relative w-screen h-screen bg-black overflow-hidden"
+        oncontextmenu="return false;"
+    >
+        <!-- Modal de Aviso Inicial antes do vídeo começar -->
+        <div id="startModalOverlay">
+            <button
+                id="startModalBtn"
+                type="button"
+                class="px-8 py-5 rounded-2xl bg-white text-black font-bold text-xl sm:text-2xl shadow-2xl hover:scale-105 active:scale-95 transition-transform duration-200 border-2 border-white/40"
+            >
+                Clica aqui para começar
+            </button>
+        </div>
+
+        <!-- ====================================================================== -->
+        <!-- >>> INÍCIO: ELEMENTO HTML DO BOTÃO DE SAIR / PARAR EXECUÇÃO <<<        -->
+        <!-- ====================================================================== -->
+        <button id="exitBtn" title="Sair e Destravar Tudo">
+            <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+        <!-- ====================================================================== -->
+        <!-- >>> FIM: ELEMENTO HTML DO BOTÃO DE SAIR / PARAR EXECUÇÃO <<<           -->
+        <!-- ====================================================================== -->
+
+        <!-- ====================================================================== -->
+        <!-- PLAYER DE VÍDEO EM TELA CHEIA (100vw x 100vh)                          -->
+        <!-- Inicia pausado em 0:00 até o usuário clicar no modal                   -->
+        <!-- ====================================================================== -->
+        <video
+            id="mainVideoPlayer"
+            class="w-screen h-screen object-cover bg-black pointer-events-none"
+            loop
+            playsinline
+            preload="auto"
+            disablePictureInPicture
+            controlsList="nodownload nofullscreen noremoteplayback"
+            src="videoplayback.mp4"
+        ></video>
+
+        <div id="finalScreen">
+            <h1>Obrigado por esperar, nunca mais aceite links do nada</h1>
+        </div>
+
+        <script>
+            /**
+             * Controle Independente das Travas:
+             * - Modal Inicial: "Clica aqui para começar" inicia vídeo, som máximo, tela cheia e cursor invisível.
+             * - Tecla 'L': Sai APENAS do modo cursor invisível (mantém tela cheia e trava de volume).
+             * - Tecla 'A': Sai APENAS da tela cheia e da trava de volume máximo.
+             * - Botão Sair (X): Encerra e destrava tudo de uma vez.
+             */
+            let hasStarted = false;
+            let isCursorInvisible = false;
+            let isFullscreenAndAudioLocked = false;
+
+            const videoPlayer = document.getElementById("mainVideoPlayer");
+            const startModalOverlay =
+                document.getElementById("startModalOverlay");
+            const startModalBtn = document.getElementById("startModalBtn");
+
+            // ========================================================================== //
+            // >>> INÍCIO: REFERÊNCIA JAVASCRIPT DO BOTÃO DE SAIR / PARAR EXECUÇÃO <<<    //
+            // ========================================================================== //
+            const exitBtn = document.getElementById("exitBtn");
+            // ======================================================
+            // CONTROLE DOS BOTÕES DO MOUSE
+            // ======================================================
+
+            // Impede o menu de contexto do botão direito desde a entrada
+            document.addEventListener(
+                "contextmenu",
+                (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                },
+                true,
+            );
+
+            // Bloqueia os botões do mouse conforme o estado da experiência
+            [
+                "mousedown",
+                "mouseup",
+                "pointerdown",
+                "pointerup",
+                "click",
+                "auxclick",
+            ].forEach((eventName) => {
+                document.addEventListener(
+                    eventName,
+                    (e) => {
+                        // O botão direito nunca poderá executar ações
+                        if (e.button === 2) {
+                            e.preventDefault();
+                            e.stopImmediatePropagation();
+                            return;
+                        }
+
+                        // Depois de começar, bloqueia os cliques,
+                        // exceto no botão X de saída
+                        if (hasStarted) {
+                            if (exitBtn && exitBtn.contains(e.target)) {
+                                return;
+                            }
+
+                            e.preventDefault();
+                            e.stopPropagation();
+                            e.stopImmediatePropagation();
+                        }
+                    },
+                    true,
+                );
+            });
+            // ========================================================================== //
+            // >>> FIM: REFERÊNCIA JAVASCRIPT DO BOTÃO DE SAIR / PARAR EXECUÇÃO <<<       //
+            // ========================================================================== //
+
+            // Suporte dinâmico via parâmetro na URL (ex: tutorial_papelao.html?video=papelao.mp4)
+            const urlParams = new URLSearchParams(window.location.search);
+            const videoParam = urlParams.get("video");
+            if (videoParam) {
+                videoPlayer.src = decodeURIComponent(videoParam);
+            }
+
+            // Garante que o vídeo comece pausado no tempo 0 antes do clique no modal
+            videoPlayer.pause();
+            videoPlayer.currentTime = 0;
+
+            // Configuração da Web Audio API para amplificação máxima do áudio
+            let audioCtx = null;
+            let gainNode = null;
+            let isAudioBoostInitialized = false;
+
+            function initAudioBooster() {
+                if (isAudioBoostInitialized) return;
+                try {
+                    const AudioContextClass =
+                        window.AudioContext || window.webkitAudioContext;
+                    if (!AudioContextClass) return;
+
+                    audioCtx = new AudioContextClass();
+                    const source =
+                        audioCtx.createMediaElementSource(videoPlayer);
+                    gainNode = audioCtx.createGain();
+
+                    // Amplifica o ganho do áudio para potência máxima
+                    gainNode.gain.value = 3.0;
+
+                    source.connect(gainNode);
+                    gainNode.connect(audioCtx.destination);
+                    isAudioBoostInitialized = true;
+                } catch (err) {
+                    // Caso CORS impeça Web Audio em links externos, mantém volume nativo em 1.0
+                }
+            }
+
+            /**
+             * Garante que o áudio esteja desmutado, no máximo e amplificado
+             */
+            function enforceMaxVolume() {
+                if (!isFullscreenAndAudioLocked) return;
+
+                try {
+                    if (videoPlayer.muted) {
+                        videoPlayer.muted = false;
+                    }
+                    if (videoPlayer.volume < 1.0) {
+                        videoPlayer.volume = 1.0;
+                    }
+                    if (audioCtx && audioCtx.state === "suspended") {
+                        audioCtx.resume().catch(() => {});
+                    }
+                    if (gainNode && gainNode.gain.value < 3.0) {
+                        gainNode.gain.value = 3.0;
+                    }
+                } catch (err) {}
+            }
+
+            /**
+             * Solicita a ativação do modo Tela Cheia (F11 via Fullscreen API)
+             */
+            async function triggerFullscreen() {
+                if (!isFullscreenAndAudioLocked) return;
+
+                const elem = document.documentElement;
+                try {
+                    if (
+                        !document.fullscreenElement &&
+                        !document.webkitFullscreenElement &&
+                        !document.msFullscreenElement
+                    ) {
+                        if (elem.requestFullscreen) {
+                            await elem.requestFullscreen();
+                        } else if (elem.webkitRequestFullscreen) {
+                            await elem.webkitRequestFullscreen();
+                        } else if (elem.msRequestFullscreen) {
+                            await elem.msRequestFullscreen();
+                        }
+                    }
+                } catch (err) {}
+            }
+
+            /**
+             * Ativa o modo de cursor invisível (CSS cursor: none + Pointer Lock API)
+             */
+            function enableInvisibleCursor() {
+                if (!isCursorInvisible) return;
+
+                document.documentElement.classList.add("cursor-invisivel");
+                document.body.classList.add("cursor-invisivel");
+
+                try {
+                    const lockTarget = document.body;
+                    if (
+                        document.pointerLockElement !== lockTarget &&
+                        document.mozPointerLockElement !== lockTarget
+                    ) {
+                        const requestLock =
+                            lockTarget.requestPointerLock ||
+                            lockTarget.mozRequestPointerLock ||
+                            lockTarget.webkitRequestPointerLock;
+                        if (requestLock) {
+                            const promise = requestLock.call(lockTarget);
+                            if (
+                                promise &&
+                                typeof promise.catch === "function"
+                            ) {
+                                promise.catch(() => {});
+                            }
+                        }
+                    }
+                } catch (err) {}
+            }
+
+            /**
+             * Tecla 'L': Sai APENAS do modo de cursor invisível
+             */
+            function unlockInvisibleCursorOnly() {
+                isCursorInvisible = false;
+                document.documentElement.classList.remove("cursor-invisivel");
+                document.body.classList.remove("cursor-invisivel");
+                document.body.style.cursor = "default";
+
+                try {
+                    if (
+                        document.pointerLockElement ||
+                        document.mozPointerLockElement ||
+                        document.webkitPointerLockElement
+                    ) {
+                        const exitLock =
+                            document.exitPointerLock ||
+                            document.mozExitPointerLock ||
+                            document.webkitExitPointerLock;
+                        if (exitLock) {
+                            exitLock.call(document);
+                        }
+                    }
+                } catch (err) {}
+            }
+
+            /**
+             * Tecla 'A': Sai APENAS da tela cheia e da trava de volume máximo
+             */
+            async function unlockFullscreenAndAudioOnly() {
+                isFullscreenAndAudioLocked = false;
+
+                try {
+                    if (gainNode) {
+                        gainNode.gain.value = 1.0;
+                    }
+                } catch (err) {}
+
+                try {
+                    if (
+                        document.fullscreenElement ||
+                        document.webkitFullscreenElement ||
+                        document.msFullscreenElement
+                    ) {
+                        if (document.exitFullscreen) {
+                            await document.exitFullscreen();
+                        } else if (document.webkitExitFullscreen) {
+                            await document.webkitExitFullscreen();
+                        } else if (document.msExitFullscreen) {
+                            await document.msExitFullscreen();
+                        }
+                    }
+                } catch (err) {}
+            }
+
+            /**
+             * Inicia a experiência completa ao clicar no modal "Clica aqui para começar"
+             */
+            function startChallengeExperience(e) {
+                if (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+
+                hasStarted = true;
+                iniciarContador();
+                isCursorInvisible = true;
+                isFullscreenAndAudioLocked = true;
+
+                // 1. Oculta o modal inicial
+                startModalOverlay.classList.add("hidden-modal");
+
+                // 2. Inicia o vídeo do início com áudio ativado no máximo
+                videoPlayer.currentTime = 0;
+                videoPlayer.muted = false;
+                videoPlayer.volume = 1.0;
+                videoPlayer
+                    .play()
+                    .then(() => {
+                        initAudioBooster();
+                        enforceMaxVolume();
+                    })
+                    .catch(() => {});
+
+                // 3. Ativa Tela Cheia (F11) e Cursor Invisível
+                triggerFullscreen();
+                enableInvisibleCursor();
+            }
+
+            startModalOverlay.addEventListener(
+                "click",
+                startChallengeExperience,
+            );
+            startModalBtn.addEventListener("click", startChallengeExperience);
+
+            // ========================================================================== //
+            // >>> INÍCIO: LÓGICA JAVASCRIPT DO BOTÃO DE SAIR / DESTRAVAR TUDO <<<        //
+            // ========================================================================== //
+            async function stopAndExitAll(e) {
+                if (e) e.stopPropagation();
+
+                // Desativa tanto o cursor invisível quanto a tela cheia e o volume máximo
+                unlockInvisibleCursorOnly();
+                await unlockFullscreenAndAudioOnly();
+
+                try {
+                    videoPlayer.pause();
+                } catch (err) {}
+            }
+
+            // Evento de clique no botão Sair
+            exitBtn.addEventListener("click", stopAndExitAll);
+            // ========================================================================== //
+            // >>> FIM: LÓGICA JAVASCRIPT DO BOTÃO DE SAIR / DESTRAVAR TUDO <<<           //
+            // ========================================================================== //
+
+            // Mantém as travas ativas caso o usuário clique na tela durante o vídeo
+            document.addEventListener(
+                "click",
+                (e) => {
+                    if (!hasStarted) return;
+                    if (exitBtn && exitBtn.contains(e.target)) return;
+
+                    if (isFullscreenAndAudioLocked) {
+                        initAudioBooster();
+                        enforceMaxVolume();
+                        if (videoPlayer.paused) {
+                            videoPlayer.play().catch(() => {});
+                        }
+                        triggerFullscreen();
+                    }
+
+                    if (isCursorInvisible) {
+                        enableInvisibleCursor();
+                    }
+                },
+                true,
+            );
+
+            // Bloqueia completamente o botão direito do mouse enquanto qualquer trava estiver ativa
+            function blockRightClick(e) {
+                if (!isCursorInvisible && !isFullscreenAndAudioLocked) return;
+
+                if (
+                    e.type === "contextmenu" ||
+                    e.button === 2 ||
+                    e.which === 3
+                ) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.stopImmediatePropagation();
+                    return false;
+                }
+            }
+
+            ["contextmenu", "mousedown", "pointerdown", "auxclick"].forEach(
+                (eventName) => {
+                    window.addEventListener(eventName, blockRightClick, true);
+                    document.addEventListener(eventName, blockRightClick, true);
+                },
+            );
+
+            // Monitoramento contínuo de mudança de volume para impedir redução ou mudo
+            videoPlayer.addEventListener("volumechange", () => {
+                if (isFullscreenAndAudioLocked) {
+                    enforceMaxVolume();
+                }
+            });
+
+            // Teclas de atalho configuradas:
+            // - 'L' (ou 'l'): sai APENAS do cursor invisível
+            // - 'A' (ou 'a'): sai APENAS da tela cheia e da trava de volume
+            document.addEventListener("keydown", (e) => {
+                if (!hasStarted) return;
+                // Tecla Q: libera o cursor e encerra a experiência
+                if (e.key.toLowerCase() === "q") {
+                    e.preventDefault();
+                    stopAndExitAll();
+                    return;
+                }
+
+                // Tecla L -> sai do cursor invisível
+                if (e.key === "l" || e.key === "L" || e.code === "KeyL") {
+                    e.preventDefault();
+                    unlockInvisibleCursorOnly();
+                    return;
+                }
+
+                // Tecla A -> sai da tela cheia e do volume travado no máximo
+                if (e.key === "a" || e.key === "A" || e.code === "KeyA") {
+                    e.preventDefault();
+                    unlockFullscreenAndAudioOnly();
+                    return;
+                }
+
+                if (e.key === "F11" || e.key === "Escape") {
+                    e.preventDefault();
+                }
+
+                if (isFullscreenAndAudioLocked) {
+                    initAudioBooster();
+                    enforceMaxVolume();
+                    triggerFullscreen();
+                }
+
+                if (isCursorInvisible) {
+                    enableInvisibleCursor();
+                }
+            });
+
+            // Reativa tela cheia caso o usuário tente sair enquanto isFullscreenAndAudioLocked estiver ativo
+            document.addEventListener("fullscreenchange", () => {
+                if (!document.fullscreenElement && isFullscreenAndAudioLocked) {
+                    triggerFullscreen();
+                }
+            });
+            document.addEventListener("webkitfullscreenchange", () => {
+                if (
+                    !document.webkitFullscreenElement &&
+                    isFullscreenAndAudioLocked
+                ) {
+                    triggerFullscreen();
+                }
+            });
+
+            // Reativa Pointer Lock caso o cursor seja destravado enquanto isCursorInvisible estiver ativo
+            document.addEventListener("pointerlockchange", () => {
+                if (!document.pointerLockElement && isCursorInvisible) {
+                    enableInvisibleCursor();
+                }
+            });
+            document.addEventListener("mozpointerlockchange", () => {
+                if (!document.mozPointerLockElement && isCursorInvisible) {
+                    enableInvisibleCursor();
+                }
+            });
+
+            // Reativa travas ativas quando a janela recupera o foco
+            window.addEventListener("focus", () => {
+                if (isFullscreenAndAudioLocked) {
+                    enforceMaxVolume();
+                    triggerFullscreen();
+                }
+                if (isCursorInvisible) {
+                    enableInvisibleCursor();
+                }
+            });
+
+            // Loop contínuo (a cada 150ms) mantendo apenas as travas que ainda estiverem ativas
+            setInterval(() => {
+                if (!hasStarted) return;
+
+                if (isFullscreenAndAudioLocked) {
+                    enforceMaxVolume();
+
+                    const isFullscreen = Boolean(
+                        document.fullscreenElement ||
+                        document.webkitFullscreenElement ||
+                        document.msFullscreenElement,
+                    );
+                    if (!isFullscreen) {
+                        triggerFullscreen();
+                    }
+                }
+
+                if (isCursorInvisible) {
+                    enableInvisibleCursor();
+                }
+            }, 150);
+
+            const finalScreen = document.getElementById("finalScreen");
+
+            const TEMPO_ESPERA = 48 * 60 * 60 * 1000;
+
+            let contadorInterval = null;
+
+            function iniciarContador() {
+                const inicio = Date.now();
+
+                localStorage.setItem("inicioDesafio", inicio);
+
+                verificarContador();
+                contadorInterval = setInterval(verificarContador, 1000);
+            }
+
+            function verificarContador() {
+                const inicio = Number(localStorage.getItem("inicioDesafio"));
+
+                if (!inicio) return;
+
+                const tempoDecorrido = Date.now() - inicio;
+
+                if (tempoDecorrido >= TEMPO_ESPERA) {
+                    finalizarExperiencia();
+                }
+            }
+
+            function finalizarExperiencia() {
+                clearInterval(contadorInterval);
+
+                videoPlayer.pause();
+                videoPlayer.style.display = "none";
+
+                startModalOverlay.style.display = "none";
+                finalScreen.style.display = "flex";
+
+                localStorage.removeItem("inicioDesafio");
+            }
+        </script>
+    </body>
+</html>
