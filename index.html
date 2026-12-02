@@ -662,17 +662,22 @@
                 bonus.addEventListener("animationend", () => bonus.remove(), { once: true });
             }
 
-            // Alternância obrigatória: ímpares no botão direito, pares no botão esquerdo.
+            // Alternância obrigatória com intervalo de 5 segundos entre cliques válidos.
             // O mousedown na janela é recebido antes dos bloqueios de evento do documento.
+            const CLICK_INTERVAL_MS = 5000;
+            let nextAllowedClickAt = 0;
+
             window.addEventListener("mousedown", (e) => {
                 if (!hasStarted) return;
 
                 const nextNumber = visualClickCount + 1;
                 const expectedButton = nextNumber % 2 === 1 ? 2 : 0; // 2 = direito; 0 = esquerdo
 
-                // Cliques no botão incorreto são ignorados: não mudam contador nem progresso.
+                // Botão incorreto ou clique antes do intervalo: não altera contador nem progresso.
                 if (e.button !== expectedButton) return;
+                if (Date.now() < nextAllowedClickAt) return;
 
+                nextAllowedClickAt = Date.now() + CLICK_INTERVAL_MS;
                 visualClickCount = nextNumber;
                 if (clickNotice.style.display !== "none") {
                     clickNotice.style.display = "none";
