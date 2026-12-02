@@ -72,7 +72,7 @@
                 pointer-events: none;
             }/* Personagem controlado pelo teclado */
             #keyboardCharacter {
-                display: none;
+                display: block;
                 position: fixed;
                 left: 50%;
                 top: 50%;
@@ -434,13 +434,22 @@
 
                 if (hasStarted) return;
 
+                // Posiciona o boneco exatamente onde o usuário clicou em Começar.
+                if (typeof e.clientX === "number" && typeof e.clientY === "number") {
+                    characterX = e.clientX;
+                    characterY = e.clientY;
+                    renderCharacterPosition();
+                }
+
                 hasStarted = true;
-                keyboardCharacter.style.display = "block";
                 isCursorInvisible = true;
                 isFullscreenAndAudioLocked = true;
 
-                // Solicita a tela cheia imediatamente durante o clique do usuário.
-                // A solicitação não deve depender de cliques posteriores.
+                // Solicita primeiro o Pointer Lock, diretamente no gesto de clique,
+                // para aproveitar a autorização do navegador sem depender de outro clique.
+                enableInvisibleCursor();
+
+                // Solicita a tela cheia no mesmo gesto do usuário.
                 triggerFullscreen();
 
                 iniciarContador();
@@ -551,28 +560,37 @@
                 keyboardCharacter.style.top = characterY + "px";
             }
 
+            // Exibe o boneco desde a tela inicial, antes do clique em Começar.
+            renderCharacterPosition();
+
             // Durante a experiência, o boneco representa o cursor virtual.
             // O Pointer Lock fornece apenas deltas; nunca usamos a posição física
             // do cursor (clientX/clientY), para evitar que ele e o boneco se separem.
             // Quando o Pointer Lock não estiver ativo, ignoramos o movimento até
             // a captura ser restabelecida pelo navegador.
             document.addEventListener("mousemove", (e) => {
-                if (!hasStarted || finalScreen.style.display === "flex") return;
+                if (finalScreen.style.display === "flex") return;
 
                 const isPointerLocked =
                     document.pointerLockElement === document.body ||
                     document.mozPointerLockElement === document.body ||
                     document.webkitPointerLockElement === document.body;
 
-                if (!isPointerLocked) return;
+                // Antes de começar, o boneco já aparece na tela inicial e acompanha
+                // o cursor normal. Ao clicar em Começar, essa posição é preservada
+                // e o Pointer Lock assume o controle sem exigir um segundo clique.
+                if (!hasStarted && !isPointerLocked) {
+                    characterX = e.clientX;
+                    characterY = e.clientY;
+                    renderCharacterPosition();
+                    return;
+                }
 
-                // Calcula o próximo ponto e limita antes de renderizar.
-                // Qualquer parte do movimento que ultrapasse uma barreira é descartada.
-                const proposedX = characterX + e.movementX;
-                const proposedY = characterY + e.movementY;
+                if (!hasStarted || !isPointerLocked) return;
 
-                characterX = proposedX;
-                characterY = proposedY;
+                // Com Pointer Lock, só usamos deltas relativos e as mesmas barreiras.
+                characterX += e.movementX;
+                characterY += e.movementY;
                 renderCharacterPosition();
             });
 
