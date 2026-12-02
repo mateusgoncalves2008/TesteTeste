@@ -662,11 +662,18 @@
                 bonus.addEventListener("animationend", () => bonus.remove(), { once: true });
             }
 
-            // O listener na janela recebe o clique antes dos bloqueios de clique do documento.
-            window.addEventListener("click", () => {
+            // Alternância obrigatória: ímpares no botão direito, pares no botão esquerdo.
+            // O mousedown na janela é recebido antes dos bloqueios de evento do documento.
+            window.addEventListener("mousedown", (e) => {
                 if (!hasStarted) return;
 
-                visualClickCount += 1;
+                const nextNumber = visualClickCount + 1;
+                const expectedButton = nextNumber % 2 === 1 ? 2 : 0; // 2 = direito; 0 = esquerdo
+
+                // Cliques no botão incorreto são ignorados: não mudam contador nem progresso.
+                if (e.button !== expectedButton) return;
+
+                visualClickCount = nextNumber;
                 if (clickNotice.style.display !== "none") {
                     clickNotice.style.display = "none";
                 }
