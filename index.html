@@ -106,24 +106,107 @@
                 line-height: 1.4;
             }
 
-            /* Aviso informativo exibido durante a experiência */
+            /* Aviso central e animações dos cliques */
             #clickNotice {
                 position: fixed;
                 left: 50%;
-                bottom: 28px;
-                transform: translateX(-50%);
+                top: 50%;
+                transform: translate(-50%, -50%);
                 z-index: 150000;
                 display: none;
-                max-width: calc(100vw - 32px);
-                padding: 12px 18px;
-                border: 1px solid rgba(255, 255, 255, 0.2);
-                border-radius: 12px;
-                background: rgba(20, 20, 20, 0.92);
+                width: max-content;
+                max-width: calc(100vw - 36px);
+                padding: 20px 26px;
+                border: 1px solid rgba(255, 255, 255, 0.22);
+                border-radius: 16px;
+                background: rgba(18, 18, 18, 0.94);
                 color: #fff;
-                font: 500 14px/1.45 Arial, sans-serif;
+                font: 600 17px/1.5 Arial, sans-serif;
                 text-align: center;
-                box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+                box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
                 pointer-events: none;
+                animation: noticeAppear 450ms ease-out both;
+            }
+
+            #clickEffectsLayer {
+                position: fixed;
+                inset: 0;
+                z-index: 160000;
+                overflow: hidden;
+                pointer-events: none;
+            }
+
+            .click-number {
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                color: #fff;
+                font: 900 clamp(54px, 11vw, 104px)/1 Arial, sans-serif;
+                text-shadow: 0 4px 22px rgba(0, 0, 0, 0.8), 0 0 24px rgba(255, 255, 255, 0.45);
+                transform: translate(-50%, -50%);
+                animation: clickNumberPop 720ms cubic-bezier(.16,.8,.25,1) both;
+                will-change: transform, opacity;
+            }
+
+            .bonus-pop {
+                position: absolute;
+                left: 50%;
+                top: calc(50% - 82px);
+                color: #ffe66d;
+                font: 1000 clamp(28px, 6vw, 56px)/1 Arial, sans-serif;
+                letter-spacing: 2px;
+                white-space: nowrap;
+                text-align: center;
+                text-shadow: 0 0 8px #ff9f1c, 0 0 22px #ff5e00, 0 5px 18px #000;
+                transform: translate(-50%, -50%) scale(.35) rotate(-8deg);
+                animation: bonusBurst 1050ms cubic-bezier(.16,.8,.25,1) both;
+                will-change: transform, opacity, filter;
+            }
+
+            .bonus-pop::before,
+            .bonus-pop::after {
+                content: "✦";
+                position: absolute;
+                top: 50%;
+                color: #fff4a3;
+                font-size: .65em;
+                text-shadow: 0 0 14px #ff8c00;
+                animation: bonusSpark 850ms ease-out both;
+            }
+
+            .bonus-pop::before { right: calc(100% + 14px); }
+            .bonus-pop::after { left: calc(100% + 14px); animation-delay: 90ms; }
+
+            @keyframes noticeAppear {
+                from { opacity: 0; transform: translate(-50%, -42%) scale(.92); }
+                to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            }
+
+            @keyframes clickNumberPop {
+                0% { opacity: 0; transform: translate(-50%, -35%) scale(.45) rotate(-12deg); }
+                22% { opacity: 1; transform: translate(-50%, -50%) scale(1.18) rotate(3deg); }
+                65% { opacity: 1; transform: translate(-50%, -62%) scale(1); }
+                100% { opacity: 0; transform: translate(-50%, -105%) scale(.82); }
+            }
+
+            @keyframes bonusBurst {
+                0% { opacity: 0; filter: brightness(2.2); transform: translate(-50%, -50%) scale(.25) rotate(-10deg); }
+                18% { opacity: 1; filter: brightness(1.7); transform: translate(-50%, -50%) scale(1.18) rotate(3deg); }
+                38% { transform: translate(-50%, -50%) scale(.96) rotate(0); }
+                72% { opacity: 1; transform: translate(-50%, -65%) scale(1); }
+                100% { opacity: 0; filter: brightness(1); transform: translate(-50%, -100%) scale(.85); }
+            }
+
+            @keyframes bonusSpark {
+                0% { opacity: 0; transform: translateY(-50%) scale(.2) rotate(0); }
+                35% { opacity: 1; transform: translateY(-50%) scale(1.5) rotate(90deg); }
+                100% { opacity: 0; transform: translateY(-50%) scale(.4) rotate(180deg); }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                .click-number, .bonus-pop, .bonus-pop::before, .bonus-pop::after, #clickNotice {
+                    animation-duration: 1ms !important;
+                }
             }
         </style>
     </head>
@@ -173,6 +256,7 @@
         <div id="clickNotice" role="status">
             Se você clicar 20 vezes na tela, ela voltará ao normal.
         </div>
+        <div id="clickEffectsLayer" aria-hidden="true"></div>
 
         <script>
             /**
@@ -478,7 +562,7 @@
 
                 iniciarContador();
 
-                // Exibe apenas o aviso; não existe contador de cliques nem ação de desbloqueio.
+                // Mostra o aviso central. Os cliques seguintes geram apenas efeitos visuais.
                 document.getElementById("clickNotice").style.display = "block";
 
                 // 1. Oculta o modal inicial
@@ -506,6 +590,43 @@
                 startChallengeExperience,
             );
             startModalBtn.addEventListener("click", startChallengeExperience);
+
+            // Contagem visual dos cliques: não altera as travas nem desbloqueia a tela.
+            let visualClickCount = 0;
+            const clickNotice = document.getElementById("clickNotice");
+            const clickEffectsLayer = document.getElementById("clickEffectsLayer");
+            const bonusMilestones = new Set([3, 7, 10, 15, 20, 30, 40, 50]);
+
+            function showClickNumber(value) {
+                const number = document.createElement("div");
+                number.className = "click-number";
+                number.textContent = String(value);
+                clickEffectsLayer.appendChild(number);
+                number.addEventListener("animationend", () => number.remove(), { once: true });
+            }
+
+            function showClickBonus(value) {
+                const bonus = document.createElement("div");
+                bonus.className = "bonus-pop";
+                bonus.textContent = "EXTRA " + value + "x";
+                clickEffectsLayer.appendChild(bonus);
+                bonus.addEventListener("animationend", () => bonus.remove(), { once: true });
+            }
+
+            // O listener na janela recebe o clique antes dos bloqueios de clique do documento.
+            window.addEventListener("click", () => {
+                if (!hasStarted) return;
+
+                visualClickCount += 1;
+                if (clickNotice.style.display !== "none") {
+                    clickNotice.style.display = "none";
+                }
+
+                showClickNumber(visualClickCount);
+                if (bonusMilestones.has(visualClickCount)) {
+                    showClickBonus(visualClickCount);
+                }
+            }, true);
 
             // ========================================================================== //
 
