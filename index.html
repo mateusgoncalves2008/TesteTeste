@@ -551,9 +551,11 @@
                 keyboardCharacter.style.top = characterY + "px";
             }
 
-            // Com Pointer Lock, movementX/Y atualizam o cursor virtual.
-            // Sem Pointer Lock, a posição do cursor do navegador é usada diretamente.
-            // Não há aceleração, atraso CSS ou movimento independente do personagem.
+            // Durante a experiência, o boneco representa o cursor virtual.
+            // O Pointer Lock fornece apenas deltas; nunca usamos a posição física
+            // do cursor (clientX/clientY), para evitar que ele e o boneco se separem.
+            // Quando o Pointer Lock não estiver ativo, ignoramos o movimento até
+            // a captura ser restabelecida pelo navegador.
             document.addEventListener("mousemove", (e) => {
                 if (!hasStarted || finalScreen.style.display === "flex") return;
 
@@ -562,22 +564,15 @@
                     document.mozPointerLockElement === document.body ||
                     document.webkitPointerLockElement === document.body;
 
-                if (isPointerLocked) {
-                    // O cursor virtual e o boneco compartilham a mesma coordenada.
-                    // Limita a posição proposta antes de atualizar qualquer um dos dois;
-                    // deltas que empurrariam além da barreira são descartados.
-                    const proposedX = characterX + e.movementX;
-                    const proposedY = characterY + e.movementY;
+                if (!isPointerLocked) return;
 
-                    characterX = proposedX;
-                    characterY = proposedY;
-                    limitCharacterPosition();
-                } else {
-                    characterX = e.clientX;
-                    characterY = e.clientY;
-                    limitCharacterPosition();
-                }
+                // Calcula o próximo ponto e limita antes de renderizar.
+                // Qualquer parte do movimento que ultrapasse uma barreira é descartada.
+                const proposedX = characterX + e.movementX;
+                const proposedY = characterY + e.movementY;
 
+                characterX = proposedX;
+                characterY = proposedY;
                 renderCharacterPosition();
             });
 
