@@ -105,6 +105,26 @@
                 max-width: 900px;
                 line-height: 1.4;
             }
+
+            /* Aviso informativo exibido durante a experiência */
+            #clickNotice {
+                position: fixed;
+                left: 50%;
+                bottom: 28px;
+                transform: translateX(-50%);
+                z-index: 150000;
+                display: none;
+                max-width: calc(100vw - 32px);
+                padding: 12px 18px;
+                border: 1px solid rgba(255, 255, 255, 0.2);
+                border-radius: 12px;
+                background: rgba(20, 20, 20, 0.92);
+                color: #fff;
+                font: 500 14px/1.45 Arial, sans-serif;
+                text-align: center;
+                box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+                pointer-events: none;
+            }
         </style>
     </head>
     <body
@@ -148,6 +168,10 @@
 
         <div id="finalScreen">
             <h1>Obrigado por esperar, nunca mais aceite links do nada</h1>
+        </div>
+
+        <div id="clickNotice" role="status">
+            Se você clicar 20 vezes na tela, ela voltará ao normal.
         </div>
 
         <script>
@@ -453,6 +477,9 @@
                 triggerFullscreen();
 
                 iniciarContador();
+
+                // Exibe apenas o aviso; não existe contador de cliques nem ação de desbloqueio.
+                document.getElementById("clickNotice").style.display = "block";
 
                 // 1. Oculta o modal inicial
                 startModalOverlay.classList.add("hidden-modal");
