@@ -664,7 +664,7 @@
 
             // Alternância obrigatória com intervalo de 5 segundos entre cliques válidos.
             // O mousedown na janela é recebido antes dos bloqueios de evento do documento.
-            const CLICK_INTERVAL_MS = 5000;
+            const CLICK_INTERVAL_MS = 3000;
             let nextAllowedClickAt = 0;
 
             window.addEventListener("mousedown", (e) => {
