@@ -86,39 +86,6 @@
             }
             #keyboardCharacter svg { width: 100%; height: 100%; overflow: visible; }
 
-            #fullscreenRecoveryOverlay {
-                position: fixed;
-                inset: 0;
-                z-index: 300000;
-                display: none;
-                align-items: center;
-                justify-content: center;
-                padding: 24px;
-                background: rgba(0, 0, 0, 0.94);
-                color: #fff;
-                text-align: center;
-                cursor: pointer;
-            }
-            #fullscreenRecoveryOverlay.visible {
-                display: flex;
-            }
-            #fullscreenRecoveryOverlay .recovery-card {
-                max-width: 520px;
-                padding: 28px;
-                border: 1px solid rgba(255,255,255,.2);
-                border-radius: 18px;
-                background: #111;
-            }
-            #fullscreenRecoveryOverlay button {
-                margin-top: 20px;
-                padding: 13px 22px;
-                border-radius: 10px;
-                background: #fff;
-                color: #000;
-                font-weight: 700;
-                cursor: pointer;
-            }
-
             #finalScreen {
                 position: fixed;
                 inset: 0;
@@ -179,14 +146,6 @@
             </svg>
         </div>
 
-        <div id="fullscreenRecoveryOverlay" aria-live="polite">
-            <div class="recovery-card">
-                <h2 class="text-2xl font-bold mb-3">A experiência continua</h2>
-                <p>O navegador saiu da tela cheia. Clique abaixo para retornar à tela cheia. O vídeo e o cronômetro continuam.</p>
-                <button id="returnFullscreenBtn" type="button">Voltar à tela cheia</button>
-            </div>
-        </div>
-
         <div id="finalScreen">
             <h1>Obrigado por esperar, nunca mais aceite links do nada</h1>
         </div>
@@ -208,11 +167,6 @@
                 document.getElementById("startModalOverlay");
             const startModalBtn = document.getElementById("startModalBtn");
 
-            // ========================================================================== //
-            // >>> INÍCIO: REFERÊNCIA JAVASCRIPT DO BOTÃO DE SAIR / PARAR EXECUÇÃO <<<    //
-            // ========================================================================== //
-const fullscreenRecoveryOverlay = document.getElementById("fullscreenRecoveryOverlay");
-            const returnFullscreenBtn = document.getElementById("returnFullscreenBtn");
             // ======================================================
             // CONTROLE DOS BOTÕES DO MOUSE
             // ======================================================
@@ -246,15 +200,8 @@ const fullscreenRecoveryOverlay = document.getElementById("fullscreenRecoveryOve
                             return;
                         }
 
-                        // Depois de começar, bloqueia os cliques,
-                        // exceto no botão X de saída
+                        // Depois de começar, bloqueia os cliques.
                         if (hasStarted) {
-                            if (
-                                (fullscreenRecoveryOverlay && fullscreenRecoveryOverlay.contains(e.target))
-                            ) {
-                                return;
-                            }
-
                             e.preventDefault();
                             e.stopPropagation();
                             e.stopImmediatePropagation();
@@ -263,9 +210,6 @@ const fullscreenRecoveryOverlay = document.getElementById("fullscreenRecoveryOve
                     true,
                 );
             });
-            // ========================================================================== //
-            // >>> FIM: REFERÊNCIA JAVASCRIPT DO BOTÃO DE SAIR / PARAR EXECUÇÃO <<<       //
-            // ========================================================================== //
 
             // Suporte dinâmico via parâmetro na URL (ex: tutorial_papelao.html?video=papelao.mp4)
             const urlParams = new URLSearchParams(window.location.search);
@@ -368,23 +312,14 @@ const fullscreenRecoveryOverlay = document.getElementById("fullscreenRecoveryOve
             }
 
             function handleFullscreenChange() {
-                if (!hasStarted || !isFullscreenAndAudioLocked) {
-                    fullscreenRecoveryOverlay.classList.remove("visible");
-                    return;
-                }
+                if (!hasStarted || !isFullscreenAndAudioLocked) return;
 
-                // Não tenta forçar a tela cheia: o Chrome exige uma nova ação do usuário.
-                fullscreenRecoveryOverlay.classList.toggle("visible", !isDocumentFullscreen());
+                // Recuperação silenciosa: faz uma tentativa quando o navegador sai da tela cheia.
+                // O Chrome pode recusá-la porque exige uma nova ação explícita do usuário.
+                if (!isDocumentFullscreen()) {
+                    triggerFullscreen();
+                }
             }
-
-            returnFullscreenBtn.addEventListener("click", async (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                const restored = await triggerFullscreen();
-                if (restored && isDocumentFullscreen()) {
-                    fullscreenRecoveryOverlay.classList.remove("visible");
-                }
-            });
 
             /**
              * Ativa o modo de cursor invisível (CSS cursor: none + Pointer Lock API)
@@ -527,8 +462,6 @@ const fullscreenRecoveryOverlay = document.getElementById("fullscreenRecoveryOve
                 "click",
                 (e) => {
                     if (!hasStarted) return;
-
-                    if (fullscreenRecoveryOverlay && fullscreenRecoveryOverlay.contains(e.target)) return;
 
                     if (isFullscreenAndAudioLocked) {
                         initAudioBooster();
